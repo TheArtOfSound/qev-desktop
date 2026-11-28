@@ -684,8 +684,8 @@
           </div>
         </div>
         <button type="submit" id="vault-decrypt-submit" class="vault-bigbtn" disabled>Open it!</button>
-        <div id="vault-decrypt-status" class="vault-status"></div>
-        <button type="button" class="vault-clearbtn" data-vault-clear hidden>Clear &mdash; wipe the message, the vault text and the password</button>
+        <div id="vault-decrypt-status" class="vault-status" role="status" aria-live="polite"></div>
+        <button type="button" class="vault-clearbtn" data-vault-clear hidden>Clear inputs and decrypted result</button>
         <p class="vault-clear-note">Nothing here was ever sent anywhere, but a decrypted message stays on screen until you clear it or close the tab. On a borrowed or shared computer, clear it before you walk away.</p>
       </form>
 
@@ -693,7 +693,7 @@
         <h3>Decrypted message</h3>
         <pre id="vault-decrypt-result-text"></pre>
         <div class="vault-result-meta" id="vault-decrypt-result-meta"></div>
-        <button type="button" class="vault-clearbtn" data-vault-clear hidden>Clear &mdash; wipe the message, the vault text and the password</button>
+        <button type="button" class="vault-clearbtn" data-vault-clear hidden>Clear inputs and decrypted result</button>
       </div>
     </div>
   </div>
