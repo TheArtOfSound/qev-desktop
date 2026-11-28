@@ -2336,6 +2336,41 @@
     // Drag-and-drop file input
     const dropzone = $("vault-decrypt-dropzone");
     const fileInput = $("vault-decrypt-file");
+    const input = $("vault-decrypt-input");
+    const passwordInput = $("vault-decrypt-password");
+    const result = $("vault-decrypt-result");
+    const submitBtn = $("vault-decrypt-submit");
+    let generation = 0;
+    let decrypting = false;
+    let loadingFile = false;
+    function clearResult() {
+      $("vault-decrypt-result-text").textContent = "";
+      $("vault-decrypt-result-meta").textContent = "";
+      result.classList.add("vault-hidden");
+    }
+    function maskPassword() {
+      passwordInput.type = "password";
+      document.querySelectorAll('[data-vault-reveal-target="vault-decrypt-password"]').forEach(function (toggle) {
+        toggle.textContent = "Show";
+      });
+    }
+    function clearDecrypt() {
+      generation++;
+      decrypting = false;
+      loadingFile = false;
+      input.value = "";
+      passwordInput.value = "";
+      if (fileInput) fileInput.value = "";
+      clearResult();
+      maskPassword();
+      if (submitBtn) submitBtn.disabled = false;
+      setStatus("vault-decrypt-status", "Cleared from this form and result.", "info");
+      input.focus();
+    }
+    document.querySelectorAll("[data-vault-clear]").forEach(function (button) {
+      button.addEventListener("click", clearDecrypt);
+      button.hidden = false;
+    });
     if (dropzone) {
       ["dragenter", "dragover"].forEach(function (ev) {
         dropzone.addEventListener(ev, function (e) {
@@ -2365,9 +2400,17 @@
     }
 
     function loadFileIntoTextarea(file) {
+      if (decrypting) return;
+      const current = ++generation;
+      loadingFile = true;
+      if (submitBtn) submitBtn.disabled = true;
+      clearResult();
       const reader = new FileReader();
       reader.onload = function () {
-        $("vault-decrypt-input").value = reader.result;
+        if (current !== generation) return;
+        loadingFile = false;
+        if (submitBtn) submitBtn.disabled = false;
+        input.value = reader.result;
         setStatus(
           "vault-decrypt-status",
           "Loaded " + file.name + ". Now type the password.",
@@ -2375,6 +2418,9 @@
         );
       };
       reader.onerror = function () {
+        if (current !== generation) return;
+        loadingFile = false;
+        if (submitBtn) submitBtn.disabled = false;
         setStatus("vault-decrypt-status", "Could not read file", "err");
       };
       reader.readAsText(file);
@@ -2382,11 +2428,15 @@
 
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
+      if (decrypting || loadingFile) return;
+      const current = ++generation;
+      decrypting = true;
+      clearResult();
       setStatus("vault-decrypt-status", "Decrypting...", "info");
-      const submitBtn = $("vault-decrypt-submit");
       if (submitBtn) submitBtn.disabled = true;
       // setTimeout (not rAF) — rAF is throttled in background tabs.
       setTimeout(function () {
+        if (current !== generation) return;
         (function () {
           try {
             const raw = $("vault-decrypt-input").value;
@@ -2401,7 +2451,8 @@
             // chat schema string.
             const chatResult = tryDecryptChatEnvelope(raw, password);
             if (chatResult !== null) {
-              $("vault-decrypt-password").value = "";
+              passwordInput.value = "";
+              maskPassword();
               $("vault-decrypt-result-text").textContent = chatResult.plaintext;
               $("vault-decrypt-result").classList.remove("vault-hidden");
               $("vault-decrypt-result-meta").textContent = chatResult.meta;
@@ -2412,7 +2463,8 @@
             const vault = parseVaultInput(raw);
             const plaintext = decryptVault({ vault: vault, password: password });
             // Clear sensitive form fields
-            $("vault-decrypt-password").value = "";
+            passwordInput.value = "";
+            maskPassword();
             // Render result
             $("vault-decrypt-result-text").textContent = plaintext;
             $("vault-decrypt-result").classList.remove("vault-hidden");
@@ -2438,9 +2490,15 @@
             $("vault-decrypt-result-meta").textContent = meta;
             setStatus("vault-decrypt-status", "Decrypted successfully", "ok");
           } catch (err) {
+            clearResult();
+            passwordInput.value = "";
+            maskPassword();
             setStatus("vault-decrypt-status", err.message, "err");
           } finally {
-            if (submitBtn) submitBtn.disabled = false;
+            if (current === generation) {
+              decrypting = false;
+              if (submitBtn) submitBtn.disabled = false;
+            }
           }
         })();
       }, 0);
